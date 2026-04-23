@@ -1,0 +1,41 @@
+:root{
+  --font-inter: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-plusjakarta: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-outfit: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+}
+
+html, body {
+  font-family: var(--font-inter);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv05" 1, "cv11" 1;
+  -webkit-font-feature-settings: "cv05" 1, "cv11" 1;
+  line-height: 1.55;
+}
+
+/* Outfit for headings and brand */
+h1,h2,h3,h4,h5,h6, .brand, .logo, .site-logo {
+  font-family: var(--font-outfit) !important;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.2px;
+}
+
+/* Plus Jakarta Sans for interactive elements and lists */
+.btn, .navbar, .navbar-brand, .nav-link, .form-label, label, .list-group, .list-group-item, .dropdown-item, nav, ul, ol {
+  font-family: var(--font-plusjakarta) !important;
+  font-weight: var(--fw-medium);
+}
+
+/* Ensure inputs use Inter (base) */
+input, textarea, select, .form-control, .form-select {
+  font-family: var(--font-inter) !important;
+  font-feature-settings: "cv05" 1, "cv11" 1;
+}
+
+/* Force inheritance where Bootstrap applies font rules */
+body * { font-family: inherit !important; }

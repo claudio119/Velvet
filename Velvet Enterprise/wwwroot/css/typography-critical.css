@@ -1,0 +1,17 @@
+:root{
+  --font-inter: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-plusjakarta: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-outfit: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html,body{
+  font-family: var(--font-inter);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  font-feature-settings: "cv05" 1, "cv11" 1;
+  line-height:1.55;
+}
+
+h1,h2,h3,h4,h5,h6, .brand, .logo { font-family: var(--font-outfit); font-weight:700; }
+
+input, textarea, select { font-family: var(--font-inter); }

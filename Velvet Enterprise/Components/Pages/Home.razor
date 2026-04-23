@@ -1,0 +1,338 @@
+﻿@page "/"
+
+@using Microsoft.AspNetCore.Components
+@using System.Threading.Tasks
+@using Velvet_Enterprise.Services
+
+<div class="page-wrap">
+    <div class="center-box">
+        <div class="brand">
+            <span class="brand-main">VELVET</span>
+            <span class="brand-sub">Enterprise</span>
+        </div>
+
+        <h2 class="welcome">Bienvenido</h2>
+
+        <div class="card">
+            <div class="panel-container">
+                <div class="panel @(CurrentStep == Step.Email ? "show" : "hidden")">
+                    <EditForm Model="@this" OnValidSubmit="OnNextEmail">
+                        <div class="field">
+                            <input class="text-input" placeholder="Email" @bind="Email" />
+                        </div>
+                        <div class="actions">
+                            <button type="submit" class="primary">Siguiente</button>
+                        </div>
+                    </EditForm>
+                </div>
+
+                <div class="panel @(CurrentStep == Step.Password ? "show" : "hidden")">
+                    <div class="field small">Usuario encontrado: <strong>@FoundUser?.Name</strong></div>
+                    <EditForm Model="@this" OnValidSubmit="OnSubmitPassword">
+                        <input class="text-input" placeholder="Password" type="password" @bind="Password" />
+                        <div class="actions">
+                            <button type="submit" class="primary">Entrar</button>
+                            <button type="button" class="link" @onclick="BackToEmail">Cambiar email</button>
+                        </div>
+                    </EditForm>
+                    @if (!string.IsNullOrEmpty(LoginError))
+                    {
+                        <div class="error">@LoginError</div>
+                    }
+                </div>
+
+                <div class="panel @(CurrentStep == Step.Register ? "show" : "hidden")">
+                    <EditForm Model="@this" OnValidSubmit="OnSubmitRegister">
+                        <input class="text-input" placeholder="Nombre" @bind="RegisterName" />
+                        <input class="text-input" placeholder="Apellido" @bind="RegisterLastname" />
+                        <input class="text-input" placeholder="Email" @bind="Email" />
+                        <input class="text-input" placeholder="Password" type="password" @bind="Password" />
+                        <input class="text-input" placeholder="Teléfono" @bind="RegisterPhone" />
+                        <input class="text-input" placeholder="Fecha de nacimiento (YYYY-MM-DD)" @bind="RegisterBirthday" />
+                        <div class="actions">
+                            <button type="submit" class="primary">Crear cuenta</button>
+                            <button type="button" class="link" @onclick="BackToEmail">Volver</button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+
+        <a class="forgot" href="#">Olvidé mi contraseña</a>
+    </div>
+</div>
+
+@code {
+    enum Step { Email, Password, Register }
+
+    private Step CurrentStep { get; set; } = Step.Email;
+
+    private string Email { get; set; } = string.Empty;
+    private string Password { get; set; } = string.Empty;
+
+    // Register fields
+    private string RegisterName { get; set; } = string.Empty;
+    
+    private string RegisterLastname { get; set; } = string.Empty;
+    private string RegisterPhone { get; set; } = string.Empty;
+    private string RegisterBirthday { get; set; } = string.Empty;
+    private SupabaseUser? FoundUser { get; set; }
+    private string LoginError { get; set; } = string.Empty;
+
+    // Simple in-memory service. Replace with real Supabase DB access when ready.
+    [Inject] private Velvet_Enterprise.Services.IUserService UserService { get; set; } = default!;
+
+    [Inject] NavigationManager Navigation { get; set; } = default!;
+
+    private async Task OnNextEmail()
+    {
+        LoginError = string.Empty;
+        FoundUser = await UserService.GetUserByEmailAsync(Email.Trim());
+        if (FoundUser != null)
+        {
+            // user exists -> ask for password
+            CurrentStep = Step.Password;
+        }
+        else
+        {
+            // go to register
+            CurrentStep = Step.Register;
+            RegisterName = string.Empty; RegisterLastname = string.Empty; RegisterPhone = string.Empty; RegisterBirthday = string.Empty; Password = string.Empty;
+        }
+        StateHasChanged();
+    }
+
+    private async Task OnSubmitPassword()
+    {
+        LoginError = string.Empty;
+        if (FoundUser == null)
+        {
+            LoginError = "Usuario no encontrado.";
+            CurrentStep = Step.Email;
+            return;
+        }
+
+        var ok = await UserService.ValidatePasswordAsync(FoundUser.Email, Password);
+        if (ok)
+        {
+            // navigate to dashboard (to be implemented)
+            Navigation.NavigateTo("/dashboard");
+        }
+        else
+        {
+            LoginError = "Contraseña incorrecta.";
+        }
+    }
+
+    private async Task OnSubmitRegister()
+    {
+        var reg = new UserRegistration
+        {
+            Name = RegisterName,
+            Lastname = RegisterLastname,
+            Email = Email,
+            Password = Password,
+            Phone = RegisterPhone,
+            Birthday = RegisterBirthday,
+        };
+
+        var created = await UserService.CreateUserAsync(reg);
+        if (created)
+        {
+            Navigation.NavigateTo("/dashboard");
+        }
+        else
+        {
+            // display simple error
+            LoginError = "No se pudo crear la cuenta.";
+        }
+    }
+
+    private void BackToEmail()
+    {
+        CurrentStep = Step.Email;
+        Password = string.Empty;
+        LoginError = string.Empty;
+    }
+}
+
+<style>
+    :root{
+        --bg:#f6f7f9;
+        --card:#ffffff;
+        --muted:#888d94;
+        --accent:#3a0733; /* deep velvet */
+        --radius:14px;
+    }
+
+    .page-wrap{
+        min-height:100vh;
+        width:100vw;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background: linear-gradient(180deg, #fbfcfd 0%, #f3f5f7 100%);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+        color:#1f2933;
+        padding:48px 16px;
+        position:relative;
+        overflow:hidden;
+    }
+
+    /* subtle decorative shapes to fill space while keeping liquid glass aesthetic */
+    .page-wrap::before{
+        content:"";
+        position:absolute;
+        left:6%;
+        top:8%;
+        width:420px;
+        height:420px;
+        background: radial-gradient(circle at 30% 30%, rgba(58,7,51,0.06), rgba(58,7,51,0.01) 40%, transparent 65%);
+        filter: blur(90px);
+        transform: translate3d(0,0,0) rotate(-6deg);
+        pointer-events:none;
+        z-index:1;
+    }
+    .page-wrap::after{
+        content:"";
+        position:absolute;
+        right:4%;
+        bottom:6%;
+        width:640px;
+        height:640px;
+        background: radial-gradient(circle at 70% 70%, rgba(16,18,20,0.03), rgba(16,18,20,0.01) 40%, transparent 70%);
+        filter: blur(120px);
+        transform: translate3d(0,0,0) rotate(8deg);
+        pointer-events:none;
+        z-index:1;
+    }
+
+    .center-box{
+        width:100%;
+        max-width:560px; /* slightly wider for larger inputs */
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        gap:24px; /* more vertical breathing room */
+        box-sizing:border-box;
+    }
+
+    .brand{ text-align:center; }
+    .brand-main{ display:block; font-size:40px; font-weight:800; letter-spacing:1px; margin-bottom:4px; }
+    .brand-sub{ display:block; font-size:12px; color:var(--muted); }
+    .welcome{ margin:4px 0 8px 0; font-size:20px; font-weight:600; color:#1b2428; }
+
+    /* Form container: keep transparent (no border) so inputs float above background */
+    .card{
+        width:100%;
+        background:transparent; /* no card background */
+        border:none; /* remove any border */
+        border-radius:calc(var(--radius));
+        padding:10px 6px; /* small padding to space inputs */
+        box-shadow: none; /* no card shadow */
+        display:flex;
+        flex-direction:column;
+        gap:20px; /* increased gap between input groups */
+        align-items:stretch;
+        transition: transform .6s cubic-bezier(.2,.9,.2,1), box-shadow .6s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .card:hover{ transform: none; box-shadow: none; }
+
+    .field{ margin-bottom:6px; }
+    .field.small{ font-size:13px; color:var(--muted); }
+
+    /* Liquid glass inputs: rounded, frosted, floating */
+    .text-input{
+        width:100%;
+        box-sizing:border-box;
+        height:72px; /* larger inputs */
+        padding:0 20px; /* more inner padding for comfort */
+        border-radius:28px; /* more rounded */
+        border:1px solid rgba(255,255,255,0.65);
+        background: linear-gradient(180deg, rgba(255,255,255,0.68), rgba(250,250,250,0.48));
+        font-size:16px; /* slightly larger text */
+        outline:none;
+        color:#111316;
+        transition: box-shadow .5s cubic-bezier(.2,.9,.2,1), border-color .38s ease, transform .25s ease, background .4s ease;
+        box-shadow: 0 24px 60px rgba(16,18,20,0.06), inset 0 1px 0 rgba(255,255,255,0.6);
+        margin-bottom:10px;
+        -webkit-backdrop-filter: blur(12px) saturate(120%);
+        backdrop-filter: blur(12px) saturate(120%);
+        background-clip: padding-box;
+    }
+    .text-input:focus{
+        border-color: rgba(58,7,51,0.98);
+        box-shadow: 0 36px 90px rgba(58,7,51,0.10), 0 8px 24px rgba(16,18,20,0.06);
+        transform: translateY(-5px);
+        background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.82));
+    }
+
+    /* Add more separation between stacked inputs to emphasize floating effect */
+    .text-input + .text-input{ margin-top:12px; }
+
+    .actions{ display:flex; gap:12px; margin-top:8px; justify-content:center; }
+    /* Glassy primary button */
+    .primary{
+        background: linear-gradient(180deg, rgba(58,7,51,1), rgba(46,5,40,1));
+        color:#fff;
+        border:none;
+        padding:10px 18px;
+        border-radius:16px;
+        cursor:pointer;
+        font-weight:700;
+        transition: transform .35s cubic-bezier(.2,.9,.2,1), box-shadow .35s ease, opacity .2s ease;
+        box-shadow: 0 14px 40px rgba(58,7,51,0.12), 0 4px 10px rgba(16,18,20,0.06);
+    }
+    .primary:hover{ transform: translateY(-6px); box-shadow: 0 22px 60px rgba(58,7,51,0.14); }
+    .primary:active{ transform: translateY(-2px); }
+
+    .link{ background:transparent; border:none; color:var(--muted); cursor:pointer; align-self:center; margin-left:6px; }
+
+    /* center the forgot link under the form so layout feels balanced */
+    .forgot{ margin-top:18px; color:var(--muted); text-decoration:none; width:100%; text-align:center; font-size:14px; }
+
+    /* Smooth transition for panels */
+    .transition-panel{ opacity:0; transform:translateY(18px); transition: opacity .55s ease, transform .55s ease; }
+    .transition-panel.show{ opacity:1; transform:translateY(0); }
+
+    .error{ color:#b32f2f; margin-top:8px; font-size:14px; }
+
+    @@keyframes floatUp { from{ opacity:0; transform: translateY(8px);} to{ opacity:1; transform:translateY(0);} }
+
+    /* Responsive tweaks */
+    @@media (max-width:720px){ .center-box{ padding:0 12px; } .card{ padding:18px; } }
+    @@media (max-width:420px){ .brand-main{ font-size:28px; } .welcome{ font-size:18px; } .card{ padding:14px; } }
+
+    /* Panel transition system - keep panels in document flow to avoid overlapping other content */
+    .panel-container{ position:relative; display:block; width:100%; }
+
+    /* Panels are now relative and animate via opacity, transform and max-height so they don't absolute-position over the brand */
+    .panel{
+        position:relative;
+        max-height:0; /* collapsed when hidden */
+        opacity:0;
+        transform: translateY(12px);
+        overflow:hidden;
+        transition: max-height .6s cubic-bezier(.2,.9,.2,1), opacity .55s ease, transform .55s cubic-bezier(.2,.9,.2,1);
+        width:100%;
+        box-sizing:border-box;
+    }
+    .panel.show{
+        /* large max-height to allow content to expand; keeps layout flow */
+        max-height:1200px;
+        opacity:1;
+        transform: translateY(0);
+        pointer-events:auto;
+    }
+    .panel.hidden{
+        max-height:0;
+        opacity:0;
+        transform: translateY(-8px);
+        pointer-events:none;
+    }
+    /* Responsive adjustments (if needed) */
+    @@media (max-width:920px){ .panel-container{ } }
+    @@media (max-width:720px){ .panel-container{ } }
+    @@media (max-width:420px){ .panel-container{ } }
+</style>

@@ -1,0 +1,29 @@
+﻿@inherits LayoutComponentBase
+
+<div class="page" style="min-height:100vh; width:100vw; display:flex; align-items:center; justify-content:center; background: linear-gradient(180deg, #fbfcfd 0%, #f3f5f7 100%);">
+    <main>
+        <article class="content px-4">
+            <ErrorBoundary>
+                <ChildContent>
+                    @Body
+                </ChildContent>
+                <ErrorContent Context="error">
+                    <div style="padding:16px;background:#fee;border:1px solid #fbb;color:#600;">
+                        <h4>Se produjo un error inesperado</h4>
+                        <pre style="white-space:pre-wrap;overflow:auto;max-height:200px;">@error.ToString()</pre>
+                        <button class="primary" @onclick="Reload">Recargar</button>
+                    </div>
+                </ErrorContent>
+            </ErrorBoundary>
+        </article>
+    </main>
+</div>
+
+@code {
+    [Inject] NavigationManager Navigation { get; set; } = default!;
+
+    private void Reload()
+    {
+        Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+    }
+}
